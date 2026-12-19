@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>眼力小偵探</title>
+<meta name="theme-color" content="#FBF7F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="眼力小偵探">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#FBF7F0; --card:#FFFFFF; --ink:#4A4A48; --sub:#8F8A80;
+  --accent:#6FA8A1; --accent-soft:#E3F0EE; --warm:#F2B47A; --ring:#E58F55;
+  --line:#ECE4D6; --hint:#FFF0C2;
+  --cell:60px; --efs:40px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;line-height:1}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+.screen.on{display:flex}
+.hidden{display:none!important}
+
+/* ---------- home ---------- */
+#home{overflow-y:auto;gap:14px}
+.title{text-align:center;margin:6px 0 0}
+.title h1{margin:0;font-size:28px;letter-spacing:2px}
+.title .emo{font-size:40px}
+.starcard{background:var(--card);border-radius:20px;padding:12px 14px;box-shadow:0 1px 0 var(--line)}
+.slots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.slot{aspect-ratio:1;border-radius:50%;background:#F3EEE5;display:flex;align-items:center;justify-content:center;font-size:20px}
+.slot.got{background:#FFF3DE}
+.cards{margin-top:8px;font-size:14px;color:var(--sub);text-align:center;min-height:18px}
+.opt{display:flex;flex-direction:column;gap:6px}
+.opt .lab{font-size:14px;color:var(--sub);padding-left:4px}
+.row{display:grid;gap:8px}
+.row.c5{grid-template-columns:repeat(5,1fr)} .row.c3{grid-template-columns:repeat(3,1fr)}
+.pick{background:var(--card);border-radius:16px;padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  border:3px solid transparent;transition:border-color .15s,background .15s}
+.pick .emo{font-size:30px}
+.pick span:last-child{font-size:13px;color:var(--sub)}
+.pick.sel{border-color:var(--accent);background:var(--accent-soft)}
+.pick.sel span:last-child{color:var(--ink)}
+.lv{font-size:18px;letter-spacing:-2px}
+.start{margin-top:auto;background:var(--accent);color:#fff;font-size:24px;font-weight:600;border-radius:22px;padding:16px;letter-spacing:4px}
+.parentlink{align-self:center;font-size:12px;color:#B9B2A6;padding:6px 12px}
+
+/* ---------- game ---------- */
+.bar{display:flex;align-items:center;justify-content:space-between;height:48px}
+.iconbtn{width:48px;height:48px;border-radius:14px;background:var(--card);font-size:24px;display:flex;align-items:center;justify-content:center}
+.dots{display:flex;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:#E4DCCD}
+.dot.done{background:var(--accent)} .dot.cur{background:var(--warm)}
+.prompt{min-height:64px;display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 8px}
+.prompt .target{background:var(--card);border-radius:16px;width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:42px;border:3px solid var(--warm)}
+.prompt .txt{font-size:20px;font-weight:600}
+.counter{display:flex;gap:6px}
+.counter i{width:16px;height:16px;border-radius:50%;border:3px solid var(--ring);display:block}
+.counter i.f{background:var(--ring)}
+.board{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;position:relative}
+.grid{display:grid;gap:4px;padding:8px;background:var(--card);border-radius:18px;box-shadow:0 1px 0 var(--line)}
+.grid.bottom{background:#FFFDF9}
+.cell{width:var(--cell);height:var(--cell);position:relative;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.cell .emo{font-size:var(--efs);pointer-events:none}
+.ring{position:absolute;inset:2%;border:4px solid var(--ring);border-radius:50%;pointer-events:none;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pulse{animation:pulse 1s ease-in-out 3}
+@keyframes pulse{0%,100%{background:transparent}50%{background:var(--hint)}}
+.hintbtn{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:56px;height:56px;border-radius:50%;
+  background:var(--card);font-size:28px;box-shadow:0 2px 6px rgba(0,0,0,.08);animation:pop .3s}
+.bottomspace{height:8px}
+
+/* ---------- end ---------- */
+#end{align-items:center;justify-content:center;gap:18px;text-align:center}
+.bigstar{font-size:96px;animation:float 2.4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#endMsg{font-size:24px;font-weight:600;line-height:1.5}
+#endSub{font-size:16px;color:var(--sub);line-height:1.6}
+#end .starcard{width:100%;max-width:420px}
+.btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px}
+.btn2{background:var(--card);border-radius:18px;padding:14px;font-size:20px}
+
+/* ---------- parent ---------- */
+#parent{gap:14px;overflow-y:auto}
+#parent h2{margin:6px 0;font-size:22px}
+.prow{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}
+.prow small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+.toggle{width:56px;height:32px;border-radius:16px;background:#DDD6C9;position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle.on{background:var(--accent)} .toggle.on::after{left:27px}
+select{font:inherit;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.danger{color:#C0583A}
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="screen on">
+  <div class="title"><div class="emo">🔍</div><h1>眼力小偵探</h1></div>
+
+  <div class="starcard"><div class="slots" id="homeSlots"></div><div class="cards" id="homeCards"></div></div>
+
+  <div class="opt"><div class="lab">主題</div><div class="row c5" id="optTheme"></div></div>
+  <div class="opt"><div class="lab">玩法</div><div class="row c3" id="optMode"></div></div>
+  <div class="opt"><div class="lab">難度</div><div class="row c3" id="optLevel"></div></div>
+
+  <button class="start" id="btnStart">開始</button>
+  <button class="parentlink" id="btnParent">家長設定（長按）</button>
+</section>
+
+<!-- ================= GAME ================= -->
+<section id="game" class="screen">
+  <div class="bar">
+    <button class="iconbtn emo" id="btnHome" aria-label="回首頁">🏠</button>
+    <div class="dots" id="dots"></div>
+    <button class="iconbtn emo" id="btnSpeak" aria-label="再唸一次">🔊</button>
+  </div>
+  <div class="prompt" id="prompt"></div>
+  <div class="board" id="board"></div>
+  <div class="bottomspace"></div>
+  <button class="hintbtn emo hidden" id="btnHint" aria-label="提示">💡</button>
+</section>
+
+<!-- ================= END ================= -->
+<section id="end" class="screen">
+  <div class="bigstar emo">⭐</div>
+  <div id="endMsg"></div>
+  <div class="starcard"><div class="slots" id="endSlots"></div><div class="cards" id="endCards"></div></div>
+  <div id="endSub"></div>
+  <div class="btns">
+    <button class="start" id="btnAgain">再玩一輪</button>
+    <button class="btn2" id="btnBack">回首頁</button>
+  </div>
+</section>
+
+<!-- ================= PARENT ================= -->
+<section id="parent" class="screen">
+  <div class="bar"><button class="iconbtn emo" id="btnParentBack">⬅️</button><h2>家長設定</h2><span style="width:48px"></span></div>
+  <div class="prow"><div>語音提示<small>用中文唸出題目</small></div><button class="toggle" id="tgVoice"></button></div>
+  <div class="prow"><div>音效<small>找到時輕輕的「叮」</small></div><button class="toggle" id="tgSound"></button></div>
+  <div class="prow"><div>每天建議玩幾輪<small>到了會提醒休息，但不會鎖住</small></div>
+    <select id="selLimit"><option value="2">2 輪</option><option value="3">3 輪</option><option value="4">4 輪</option><option value="5">5 輪</option><option value="0">不提醒</option></select></div>
+  <div class="prow"><div>今天已玩<small id="pToday"></small></div></div>
+  <div class="prow"><div>星星紀錄<small id="pStars"></small></div></div>
+  <div class="prow"><div>每一輪題數</div>
+    <select id="selQ"><option value="5">5 題</option><option value="8">8 題</option><option value="10">10 題</option></select></div>
+  <button class="prow danger" id="btnReset">清除星星紀錄</button>
+  <div style="font-size:12px;color:var(--sub);text-align:center;padding:8px">每集滿 10 顆星就是一張卡，可以換一個現實生活中的小獎勵。</div>
+</section>
+
+<script>
+'use strict';
+/* ==================== 題庫 ==================== */
+// 格式：emoji|名稱|量詞|相似群組（找找看的高難度與找不同的高難度會用到）
+const RAW = {
+  animal: ['🐶|小狗|隻|dog','🐕|走路的小狗|隻|dog','🐩|貴賓狗|隻|dog','🐺|大野狼|隻|dog','🦊|狐狸|隻|dog',
+    '🐱|小貓|隻|cat','🐈|走路的小貓|隻|cat','🐯|老虎|隻|cat','🦁|獅子|隻|cat',
+    '🐭|老鼠|隻|mouse','🐹|倉鼠|隻|mouse','🐰|兔子|隻|mouse',
+    '🐻|熊|隻|bear','🐼|貓熊|隻|bear','🐨|無尾熊|隻|bear',
+    '🐮|牛|頭|','🐷|小豬|隻|pig','🐗|山豬|隻|pig','🐖|走路的小豬|隻|pig',
+    '🐵|猴子|隻|monkey','🙈|遮眼睛的猴子|隻|monkey','🐒|爬樹的猴子|隻|monkey',
+    '🐔|母雞|隻|hen','🐓|公雞|隻|hen','🐤|小雞|隻|chick','🐥|小雞寶寶|隻|chick','🐣|破殼的小雞|隻|chick',
+    '🐧|企鵝|隻|','🦆|鴨子|隻|','🦉|貓頭鷹|隻|','🐦|小鳥|隻|',
+    '🐸|青蛙|隻|','🐢|烏龜|隻|','🐍|蛇|條|','🐊|鱷魚|隻|',
+    '🐟|魚|條|fish','🐠|熱帶魚|條|fish','🐡|河豚|隻|fish','🐬|海豚|隻|sea','🐳|鯨魚|隻|sea','🐙|章魚|隻|','🦀|螃蟹|隻|',
+    '🐝|蜜蜂|隻|bug','🐞|瓢蟲|隻|bug','🦋|蝴蝶|隻|','🐛|毛毛蟲|隻|','🐌|蝸牛|隻|',
+    '🐴|馬|匹|horse','🦄|獨角獸|隻|horse','🦓|斑馬|隻|horse','🦒|長頸鹿|隻|','🐘|大象|隻|','🐑|綿羊|隻|','🦔|刺蝟|隻|'],
+  food: ['🍎|紅蘋果|顆|red','🍏|青蘋果|顆|red','🍅|番茄|顆|red','🍒|櫻桃|顆|red','🍓|草莓|顆|red',
+    '🍊|橘子|顆|citrus','🍋|檸檬|顆|citrus','🍑|桃子|顆|citrus',
+    '🍐|梨子|顆|','🍌|香蕉|根|long','🥕|紅蘿蔔|根|long','🌽|玉米|根|long','🍆|茄子|根|long',
+    '🍉|西瓜|片|','🍇|葡萄|串|','🍍|鳳梨|顆|','🥝|奇異果|片|','🥥|椰子|顆|','🥦|花椰菜|顆|','🥔|馬鈴薯|顆|',
+    '🍞|吐司|條|bread','🥐|可頌|個|bread','🥖|法國麵包|條|bread',
+    '🧀|起司|塊|','🥚|雞蛋|顆|egg','🍳|荷包蛋|個|egg',
+    '🍕|披薩|片|fast','🍔|漢堡|個|fast','🌭|熱狗|個|fast','🍟|薯條|份|fast',
+    '🍙|飯糰|個|','🍚|白飯|碗|bowl','🍜|麵|碗|bowl','🍣|壽司|個|','🍤|炸蝦|隻|',
+    '🍦|霜淇淋|支|ice','🍧|剉冰|碗|ice','🍨|冰淇淋|碗|ice',
+    '🍩|甜甜圈|個|round','🍪|餅乾|片|round','🥞|鬆餅|份|',
+    '🎂|生日蛋糕|個|cake','🍰|蛋糕|塊|cake','🧁|杯子蛋糕|個|cake',
+    '🍭|棒棒糖|支|candy','🍬|糖果|顆|candy','🍫|巧克力|片|candy',
+    '🥛|牛奶|杯|drink','🧃|果汁|盒|drink','🍼|奶瓶|個|drink'],
+  vehicle: ['🚗|汽車|輛|car','🚕|計程車|輛|car','🚙|休旅車|輛|car','🚓|警車|輛|car',
+    '🚑|救護車|輛|big','🚒|消防車|輛|big','🚌|公車|輛|big','🚐|小巴士|輛|big',
+    '🚚|貨車|輛|truck','🚛|大卡車|輛|truck','🚜|拖拉機|輛|truck',
+    '🏎️|賽車|輛|','🚲|腳踏車|輛|bike','🛴|滑板車|輛|bike','🛵|機車|輛|bike','🏍️|重型機車|輛|bike',
+    '🚂|蒸汽火車|列|train','🚃|火車車廂|節|train','🚄|高鐵|列|train','🚇|捷運|列|train',
+    '✈️|飛機|架|fly','🛩️|小飛機|架|fly','🚁|直升機|架|fly','🚀|火箭|支|fly','🛸|飛碟|個|',
+    '⛵|帆船|艘|boat','🚤|快艇|艘|boat','🚢|大船|艘|boat','🛶|獨木舟|艘|boat',
+    '🚦|紅綠燈|個|','🚧|路障|個|','⚓|船錨|個|','🚏|公車站牌|個|','⛽|加油機|台|'],
+  nature: ['🌸|櫻花|朵|flower','🌺|扶桑花|朵|flower','🌷|鬱金香|朵|flower','🌹|玫瑰花|朵|flower',
+    '🌻|向日葵|朵|yellow','🌼|小黃花|朵|yellow',
+    '🌲|松樹|棵|tree','🌳|大樹|棵|tree','🌴|椰子樹|棵|tree','🌵|仙人掌|棵|tree',
+    '🍀|幸運草|片|leaf','🍁|楓葉|片|leaf','🍂|落葉|片|leaf','🍃|葉子|片|leaf','🌱|小芽|株|leaf',
+    '🍄|香菇|朵|','🌰|栗子|顆|','🐚|貝殼|個|',
+    '☀️|太陽|個|sky','🌙|月亮|個|sky','⭐|星星|顆|sky','🌟|亮晶晶的星星|顆|sky',
+    '☁️|雲|朵|cloud','🌧️|下雨的雲|朵|cloud','⛅|雲和太陽|個|cloud',
+    '🌈|彩虹|道|','⚡|閃電|道|','❄️|雪花|片|','⛄|雪人|個|','💧|水滴|顆|','🔥|火|團|','🌊|海浪|道|','🌍|地球|顆|','🌋|火山|座|','⛰️|山|座|']
+};
+const parse = s => { const [e,n,q,g] = s.split('|'); return {e,n,q,g:g||''}; };
+const ITEMS = {};
+for (const k in RAW) ITEMS[k] = RAW[k].map(parse);
+ITEMS.all = [].concat(ITEMS.animal, ITEMS.food, ITEMS.vehicle, ITEMS.nature);
+
+const THEMES = [
+  {k:'animal', icon:'🐶', name:'動物'},
+  {k:'food', icon:'🍎', name:'食物'},
+  {k:'vehicle', icon:'🚗', name:'交通'},
+  {k:'nature', icon:'🌸', name:'大自然'},
+  {k:'all', icon:'🎲', name:'全部'}
+];
+const MODES = [
+  {k:'diff', icon:'👀', name:'找不同'},
+  {k:'find', icon:'🎯', name:'找找看'},
+  {k:'mix', icon:'🔀', name:'輪流'}
+];
+const LEVELS = [
+  {k:1, icon:'⭐', name:'簡單'},
+  {k:2, icon:'⭐⭐', name:'普通'},
+  {k:3, icon:'⭐⭐⭐', name:'挑戰'}
+];
+// 找不同：格子、差異數、空格比例、差異種類
+const DIFF_CFG = {
+  1:{cols:3, rows:3, n:1, empty:.12, types:['replace','missing']},
+  2:{cols:4, rows:4, n:2, empty:.15, types:['replace','missing']},
+  3:{cols:4, rows:5, n:3, empty:.2,  types:['replace','missing','extra'], subtle:true}
+};
+// 找找看：格子、目標數、放幾格、干擾物種類數、是否放長得像的
+const FIND_CFG = {
+  1:{cols:4, rows:4, t:2, fill:12, kinds:5, look:false},
+  2:{cols:5, rows:5, t:3, fill:20, kinds:8, look:false},
+  3:{cols:5, rows:6, t:4, fill:27, kinds:9, look:true}
+};
+const CN = ['零','一','兩','三','四','五','六'];
+const PRAISE = ['找到了，好棒！','眼睛好厲害！','全部找到了！','你看得好仔細！','好厲害喔！'];
+const HINT_DELAY = 20000;
+
+/* ==================== 儲存 ==================== */
+const KEY = 'spotgame-v1';
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+let S = {stars:0, cards:0, daily:{d:'',n:0}, sel:{theme:'animal', mode:'diff', level:1}, voice:true, sound:true, limit:3, perRound:8};
+try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) S = Object.assign(S, o, {sel:Object.assign(S.sel, o.sel||{})}); } catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function todayCount(){ return S.daily.d === today() ? S.daily.n : 0; }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+
+/* ==================== 工具 ==================== */
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const pickOne = a => a[rnd(a.length)];
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id===id)); }
+
+/* ---------- 語音 ---------- */
+let zhVoice = null;
+function pickVoice(){
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  zhVoice = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /zh[-_](HK|Hant)/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let lastSpeech = '';
+function speak(t, remember){
+  if (remember) lastSpeech = t;
+  if (!S.voice || !('speechSynthesis' in window) || !t) return;
+  try {
+    speechSynthesis.cancel();
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = 'zh-TW'; u.rate = .9; u.pitch = 1.05;
+      if (zhVoice) u.voice = zhVoice;
+      speechSynthesis.speak(u);
+    }, 60);
+  } catch(e){}
+}
+
+/* ---------- 音效 ---------- */
+let AC = null;
+function ding(freq){
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = freq || 880;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.12, t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .55);
+  } catch(e){}
+}
+
+/* ==================== 首頁 ==================== */
+function buildOpts(boxId, list, key, isLevel){
+  const box = $(boxId); box.innerHTML = '';
+  list.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'pick' + (S.sel[key] === o.k ? ' sel' : '');
+    b.innerHTML = '<span class="emo' + (isLevel ? ' lv' : '') + '">' + o.icon + '</span><span>' + o.name + '</span>';
+    b.onclick = () => { S.sel[key] = o.k; save(); buildOpts(boxId, list, key, isLevel); speak(o.name); };
+    box.appendChild(b);
+  });
+}
+function renderSlots(slotId, cardId){
+  const n = S.stars % 10, box = $(slotId);
+  box.innerHTML = '';
+  for (let i=0;i<10;i++){
+    const s = document.createElement('div');
+    s.className = 'slot emo' + (i < n ? ' got' : '');
+    s.textContent = i < n ? '⭐' : '';
+    box.appendChild(s);
+  }
+  $(cardId).textContent = S.cards > 0 ? ('已經集滿 ' + S.cards + ' 張卡') : '集滿 10 顆星星，可以換一個小獎勵';
+}
+function renderHome(){
+  buildOpts('optTheme', THEMES, 'theme');
+  buildOpts('optMode', MODES, 'mode');
+  buildOpts('optLevel', LEVELS, 'level', true);
+  renderSlots('homeSlots', 'homeCards');
+  show('home');
+}
+
+/* ==================== 出題 ==================== */
+function usedSet(arr){ return new Set(arr.filter(Boolean).map(x => x.e)); }
+
+function makeDiff(themeKey, level){
+  const cfg = DIFF_CFG[level], items = ITEMS[themeKey];
+  const total = cfg.cols * cfg.rows;
+  const filled = total - Math.round(total * cfg.empty);
+  const pool = shuffle(items);
+  const base = new Array(total).fill(null);
+  shuffle([...Array(total).keys()]).slice(0, filled).forEach((idx, k) => base[idx] = pool[k % pool.length]);
+  const bottom = base.slice();
+
+  // 選差異位置：盡量不相鄰，讓差異分散
+  const adj = (a, b) => Math.abs(Math.floor(a/cfg.cols) - Math.floor(b/cfg.cols)) <= 1 && Math.abs(a%cfg.cols - b%cfg.cols) <= 1;
+  const allowExtra = cfg.types.includes('extra');
+  let cand = shuffle([...Array(total).keys()]).filter(i => base[i] || allowExtra);
+  const diffs = [];
+  for (const i of cand){ if (diffs.length >= cfg.n) break; if (diffs.every(d => !adj(d, i))) diffs.push(i); }
+  for (const i of cand){ if (diffs.length >= cfg.n) break; if (!diffs.includes(i)) diffs.push(i); }
+
+  const fresh = (exclGroup, preferGroup) => {
+    const used = new Set([...usedSet(base), ...usedSet(bottom)]);
+    let c = items.filter(x => !used.has(x.e));
+    if (preferGroup){ const same = c.filter(x => x.g && x.g === preferGroup); if (same.length) return pickOne(same); }
+    if (exclGroup) c = c.filter(x => x.g !== exclGroup);
+    return pickOne(c.length ? c : items);
+  };
+  diffs.forEach(i => {
+    if (!base[i]){ bottom[i] = fresh(); return; }                       // 多了一個
+    const t = pickOne(cfg.types.filter(x => x !== 'extra'));
+    if (t === 'missing') bottom[i] = null;                                // 少了一個
+    else {                                                                // 換成別的
+      const g = base[i].g;
+      bottom[i] = cfg.subtle && g && Math.random() < .6 ? fresh(null, g) : fresh(g || null);
+    }
+  });
+  return {type:'diff', cols:cfg.cols, rows:cfg.rows, top:base, bottom, diffs};
+}
+
+function makeFind(themeKey, level){
+  const cfg = FIND_CFG[level], items = ITEMS[themeKey];
+  const total = cfg.cols * cfg.rows;
+  const groupOf = g => items.filter(x => g && x.g === g);
+  let target;
+  if (cfg.look){
+    const withLook = items.filter(x => groupOf(x.g).length >= 2);
+    target = pickOne(withLook.length ? withLook : items);
+  } else target = pickOne(items);
+
+  let others = items.filter(x => x.e !== target.e && (cfg.look || !target.g || x.g !== target.g));
+  let looks = cfg.look ? shuffle(groupOf(target.g).filter(x => x.e !== target.e)).slice(0, 2) : [];
+  const lookSet = new Set(looks.map(x => x.e));
+  let kinds = shuffle(others.filter(x => !lookSet.has(x.e))).slice(0, cfg.kinds - looks.length);
+
+  const fillList = [];
+  for (let i=0;i<cfg.t;i++) fillList.push(target);
+  looks.forEach(x => { fillList.push(x); fillList.push(x); });
+  let k = 0;
+  while (fillList.length < cfg.fill){ fillList.push(kinds[k % kinds.length]); k++; }
+  const cells = new Array(total).fill(null);
+  shuffle([...Array(total).keys()]).slice(0, cfg.fill).forEach((pos, i) => cells[pos] = fillList[i]);
+  const targets = cells.map((c, i) => c && c.e === target.e ? i : -1).filter(i => i >= 0);
+  return {type:'find', cols:cfg.cols, rows:cfg.rows, cells, target, targets, look:cfg.look};
+}
+
+/* ==================== 遊戲流程 ==================== */
+let G = null;          // 這一輪
+let Q = null;          // 這一題
+let hintTimer = null;
+
+function startRound(){
+  const n = S.perRound || 8;
+  G = {total:n, idx:0, modes:[]};
+  for (let i=0;i<n;i++) G.modes.push(S.sel.mode === 'mix' ? (i % 2 ? 'find' : 'diff') : S.sel.mode);
+  show('game');
+  nextQuestion();
+}
+
+function renderDots(){
+  const box = $('dots'); box.innerHTML = '';
+  for (let i=0;i<G.total;i++){
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < G.idx ? ' done' : i === G.idx ? ' cur' : '');
+    box.appendChild(d);
+  }
+}
+
+function nextQuestion(){
+  clearTimeout(hintTimer); $('btnHint').classList.add('hidden');
+  if (G.idx >= G.total){ endRound(); return; }
+  renderDots();
+  const mode = G.modes[G.idx], th = S.sel.theme, lv = S.sel.level;
+  Q = mode === 'diff' ? makeDiff(th, lv) : makeFind(th, lv);
+  Q.found = new Set(); Q.wrong = 0; Q.saidSlow = false; Q.lock = false;
+  Q.need = Q.type === 'diff' ? Q.diffs : Q.targets;
+  renderQuestion();
+  armHint();
+}
+
+function renderPrompt(){
+  const p = $('prompt'), n = Q.need.length;
+  let counter = '<div class="counter">';
+  for (let i=0;i<n;i++) counter += '<i class="' + (i < Q.found.size ? 'f' : '') + '"></i>';
+  counter += '</div>';
+  if (Q.type === 'diff'){
+    p.innerHTML = '<div class="txt">找出 ' + n + ' 個不一樣</div>' + counter;
+  } else {
+    p.innerHTML = '<div class="target emo">' + Q.target.e + '</div><div class="txt">× ' + n + '</div>' + counter;
+  }
+}
+
+function questionSpeech(){
+  const n = Q.need.length;
+  if (Q.type === 'diff') return '上下兩張圖，有' + CN[n] + '個地方不一樣，找找看！';
+  return '請找出' + CN[n] + Q.target.q + Q.target.n + (Q.look ? '，要跟上面的一模一樣喔！' : '！');
+}
+
+function makeGrid(cells, cls, onTap){
+  const g = document.createElement('div');
+  g.className = 'grid ' + cls;
+  g.style.gridTemplateColumns = 'repeat(' + Q.cols + ', var(--cell))';
+  cells.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'cell'; d.dataset.i = i;
+    if (c) d.innerHTML = '<span class="emo">' + c.e + '</span>';
+    d.addEventListener('pointerdown', ev => { ev.preventDefault(); onTap(i, d); });
+    g.appendChild(d);
+  });
+  return g;
+}
+
+function renderQuestion(){
+  renderPrompt();
+  const b = $('board'); b.innerHTML = '';
+  if (Q.type === 'diff'){
+    b.appendChild(makeGrid(Q.top, 'top', tap));
+    b.appendChild(makeGrid(Q.bottom, 'bottom', tap));
+  } else {
+    b.appendChild(makeGrid(Q.cells, 'find', tap));
+  }
+  layout();
+  speak(questionSpeech(), true);
+}
+
+function layout(){
+  if (!Q) return;
+  const b = $('board'), r = b.getBoundingClientRect();
+  const W = r.width, H = r.height, gap = 4, pad = 16;
+  let cell;
+  if (Q.type === 'diff'){
+    const gh = (H - 12) / 2;
+    cell = Math.min((W - pad - (Q.cols-1)*gap) / Q.cols, (gh - pad - (Q.rows-1)*gap) / Q.rows);
+  } else {
+    cell = Math.min((W - pad - (Q.cols-1)*gap) / Q.cols, (H - pad - (Q.rows-1)*gap) / Q.rows);
+  }
+  cell = Math.max(36, Math.min(100, Math.floor(cell)));
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+  document.documentElement.style.setProperty('--efs', Math.round(cell * .68) + 'px');
+}
+window.addEventListener('resize', layout);
+
+function markCell(i){
+  document.querySelectorAll('#board .cell[data-i="' + i + '"]').forEach(c => {
+    if (!c.querySelector('.ring')){ const r = document.createElement('div'); r.className = 'ring'; c.appendChild(r); }
+  });
+}
+
+function tap(i, el){
+  if (!Q || Q.lock) return;
+  if (Q.found.has(i)) return;
+  if (Q.need.includes(i)){
+    Q.found.add(i); Q.wrong = 0;
+    markCell(i); renderPrompt();
+    if (Q.found.size >= Q.need.length){
+      Q.lock = true; clearTimeout(hintTimer); $('btnHint').classList.add('hidden');
+      ding(1046);
+      speak(pickOne(PRAISE));
+      G.idx++;
+      setTimeout(nextQuestion, 1800);
+    } else { ding(784); armHint(); }
+  } else {
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    Q.wrong++;
+    if (Q.wrong >= 4 && !Q.saidSlow){ Q.saidSlow = true; speak('慢慢看，不用急喔'); }
+  }
+}
+
+function armHint(){
+  clearTimeout(hintTimer); $('btnHint').classList.add('hidden');
+  hintTimer = setTimeout(() => { if (Q && !Q.lock) $('btnHint').classList.remove('hidden'); }, HINT_DELAY);
+}
+$('btnHint').onclick = () => {
+  const left = Q.need.filter(i => !Q.found.has(i));
+  if (!left.length) return;
+  const i = left[0];
+  const sel = Q.type === 'diff' ? '#board .bottom .cell[data-i="' + i + '"]' : '#board .cell[data-i="' + i + '"]';
+  const c = document.querySelector(sel);
+  if (c){ c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse'); }
+  speak(Q.type === 'diff' ? '看看黃色亮亮的地方' : '看看黃色亮亮的地方');
+  armHint();
+};
+
+function endRound(){
+  clearTimeout(hintTimer);
+  Q = null;
+  S.stars++;
+  const fullCard = S.stars % 10 === 0;
+  if (fullCard) S.cards++;
+  const d = today();
+  if (S.daily.d !== d) S.daily = {d, n:0};
+  S.daily.n++;
+  save();
+  renderSlots('endSlots', 'endCards');
+  // 集滿一張時，顯示整張滿的卡
+  if (fullCard){ document.querySelectorAll('#endSlots .slot').forEach(s => { s.classList.add('got'); s.textContent = '⭐'; }); }
+  const rest = S.limit > 0 && S.daily.n >= S.limit;
+  $('endMsg').innerHTML = fullCard ? '集滿 10 顆星星了！' : '完成了！送你一顆星星';
+  $('endSub').innerHTML = (fullCard ? '可以跟爸爸媽媽換一個小獎勵喔<br>' : '') + (rest ? '今天玩了 ' + S.daily.n + ' 輪，讓眼睛休息一下吧' : '');
+  $('btnAgain').classList.toggle('hidden', rest);
+  show('end');
+  ding(1046); setTimeout(() => ding(1318), 180);
+  let t = fullCard ? '集滿十顆星星了！可以跟爸爸媽媽換一個小獎勵喔！' : '完成了！送你一顆星星！';
+  if (rest) t += '今天玩得很棒，讓眼睛休息一下吧。';
+  speak(t);
+}
+
+/* ==================== 家長設定 ==================== */
+function renderParent(){
+  $('tgVoice').classList.toggle('on', S.voice);
+  $('tgSound').classList.toggle('on', S.sound);
+  $('selLimit').value = String(S.limit);
+  $('selQ').value = String(S.perRound);
+  $('pToday').textContent = todayCount() + ' 輪';
+  $('pStars').textContent = '共 ' + S.stars + ' 顆星，集滿 ' + S.cards + ' 張卡';
+  show('parent');
+}
+$('tgVoice').onclick = () => { S.voice = !S.voice; save(); renderParent(); };
+$('tgSound').onclick = () => { S.sound = !S.sound; save(); renderParent(); };
+$('selLimit').onchange = e => { S.limit = +e.target.value; save(); };
+$('selQ').onchange = e => { S.perRound = +e.target.value; save(); };
+$('btnReset').onclick = () => {
+  if (confirm('確定要把星星和卡片紀錄全部清除嗎？')){ S.stars = 0; S.cards = 0; S.daily = {d:'',n:0}; save(); renderParent(); }
+};
+$('btnParentBack').onclick = renderHome;
+
+// 長按 1 秒才進得去，避免小朋友誤觸
+(function(){
+  const b = $('btnParent'); let t = null;
+  const start = e => { e.preventDefault(); t = setTimeout(renderParent, 1000); };
+  const stop = () => clearTimeout(t);
+  b.addEventListener('pointerdown', start);
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+})();
+
+/* ==================== 按鈕 ==================== */
+$('btnStart').onclick = () => { ding(660); startRound(); };
+$('btnHome').onclick = () => { clearTimeout(hintTimer); Q = null; try{speechSynthesis.cancel();}catch(e){} renderHome(); };
+$('btnSpeak').onclick = () => speak(lastSpeech);
+$('btnAgain').onclick = startRound;
+$('btnBack').onclick = renderHome;
+
+renderHome();
+
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
